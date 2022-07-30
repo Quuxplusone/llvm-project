@@ -187,7 +187,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_is_scoped_enum`                             | `202011L`       |
 | `__cpp_lib_mdspan`                                     | `202207L`       |
 | `__cpp_lib_modules`                                    | `202207L`       |
-| `__cpp_lib_move_only_function`                         | *unimplemented* |
+| `__cpp_lib_move_only_function`                         | `202110L`       |
 | `__cpp_lib_optional`                                   | `202110L`       |
 | `__cpp_lib_out_ptr`                                    | `202106L`       |
 | `__cpp_lib_print`                                      | `202207L`       |
