@@ -1048,9 +1048,8 @@ feature_test_macros = [
         },
         {
             "name": "__cpp_lib_hive",
-            "values": {"c++26": 202502},
+            "values": { "c++20": 202300 },
             "headers": ["hive"],
-            "unimplemented": True,
         },
         {
             "name": "__cpp_lib_hypot",

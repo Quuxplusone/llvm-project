@@ -131,6 +131,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_format`                                     | `202110L`       |
 | `__cpp_lib_format_uchar`                               | `202311L`       |
 | `__cpp_lib_generic_unordered_lookup`                   | `201811L`       |
+| `__cpp_lib_hive`                                       | `202300L`       |
 | `__cpp_lib_int_pow2`                                   | `202002L`       |
 | `__cpp_lib_integer_comparison_functions`               | `202002L`       |
 | `__cpp_lib_interpolate`                                | `201902L`       |
@@ -291,7 +292,6 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_hardened_vector`                            | *unimplemented* |
 | `__cpp_lib_hardened_view_interface`                    | *unimplemented* |
 | `__cpp_lib_hazard_pointer`                             | *unimplemented* |
-| `__cpp_lib_hive`                                       | *unimplemented* |
 | `__cpp_lib_indirect`                                   | *unimplemented* |
 | `__cpp_lib_inplace_vector`                             | *unimplemented* |
 | `__cpp_lib_integer_sequence`                           | `202511L`       |
