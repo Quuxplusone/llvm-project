@@ -29,6 +29,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_make_reverse_iterator`                      | `201402L`       |
 | `__cpp_lib_make_unique`                                | `201304L`       |
 | `__cpp_lib_null_iterators`                             | `201304L`       |
+| `__cpp_lib_priority_queue_replace_top`                 | `201804L`       |
 | `__cpp_lib_quoted_string_io`                           | `201304L`       |
 | `__cpp_lib_result_of_sfinae`                           | `201210L`       |
 | `__cpp_lib_robust_nonmodifying_seq_ops`                | `201304L`       |
