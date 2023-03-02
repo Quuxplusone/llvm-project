@@ -729,8 +729,6 @@ public:
   [[__nodiscard__]] size_type size() const _NOEXCEPT { return __table_.size(); }
   [[__nodiscard__]] size_type max_size() const _NOEXCEPT { return __table_.max_size(); }
 
-  [[__nodiscard__]] iterator begin() _NOEXCEPT { return __table_.begin(); }
-  [[__nodiscard__]] iterator end() _NOEXCEPT { return __table_.end(); }
   [[__nodiscard__]] const_iterator begin() const _NOEXCEPT { return __table_.begin(); }
   [[__nodiscard__]] const_iterator end() const _NOEXCEPT { return __table_.end(); }
   [[__nodiscard__]] const_iterator cbegin() const _NOEXCEPT { return __table_.begin(); }
@@ -820,16 +818,8 @@ public:
   [[__nodiscard__]] hasher hash_function() const { return __table_.hash_function(); }
   [[__nodiscard__]] key_equal key_eq() const { return __table_.key_eq(); }
 
-  [[__nodiscard__]] iterator find(const key_type& __k) { return __table_.find(__k); }
   [[__nodiscard__]] const_iterator find(const key_type& __k) const { return __table_.find(__k); }
 #  if _LIBCPP_STD_VER >= 20
-  template <class _K2,
-            class _Hasher                                                          = hasher,
-            class _Comp                                                            = key_equal,
-            enable_if_t<__is_transparent_v<_Hasher> && __is_transparent_v<_Comp>>* = nullptr>
-  [[nodiscard]] iterator find(const _K2& __k) {
-    return __table_.find(__k);
-  }
   template <class _K2,
             class _Hasher                                                          = hasher,
             class _Comp                                                            = key_equal,
@@ -862,20 +852,10 @@ public:
   }
 #  endif // _LIBCPP_STD_VER >= 20
 
-  [[__nodiscard__]] pair<iterator, iterator> equal_range(const key_type& __k) {
-    return __table_.__equal_range_unique(__k);
-  }
   [[__nodiscard__]] pair<const_iterator, const_iterator> equal_range(const key_type& __k) const {
     return __table_.__equal_range_unique(__k);
   }
 #  if _LIBCPP_STD_VER >= 20
-  template <class _K2,
-            class _Hasher                                                          = hasher,
-            class _Comp                                                            = key_equal,
-            enable_if_t<__is_transparent_v<_Hasher> && __is_transparent_v<_Comp>>* = nullptr>
-  [[nodiscard]] pair<iterator, iterator> equal_range(const _K2& __k) {
-    return __table_.__equal_range_unique(__k);
-  }
   template <class _K2,
             class _Hasher                                                          = hasher,
             class _Comp                                                            = key_equal,
@@ -891,8 +871,6 @@ public:
   [[__nodiscard__]] size_type bucket_size(size_type __n) const { return __table_.bucket_size(__n); }
   [[__nodiscard__]] size_type bucket(const key_type& __k) const { return __table_.bucket(__k); }
 
-  [[__nodiscard__]] local_iterator begin(size_type __n) { return __table_.begin(__n); }
-  [[__nodiscard__]] local_iterator end(size_type __n) { return __table_.end(__n); }
   [[__nodiscard__]] const_local_iterator begin(size_type __n) const { return __table_.cbegin(__n); }
   [[__nodiscard__]] const_local_iterator end(size_type __n) const { return __table_.cend(__n); }
   [[__nodiscard__]] const_local_iterator cbegin(size_type __n) const { return __table_.cbegin(__n); }
@@ -1305,8 +1283,6 @@ public:
   [[__nodiscard__]] size_type size() const _NOEXCEPT { return __table_.size(); }
   [[__nodiscard__]] size_type max_size() const _NOEXCEPT { return __table_.max_size(); }
 
-  [[__nodiscard__]] iterator begin() _NOEXCEPT { return __table_.begin(); }
-  [[__nodiscard__]] iterator end() _NOEXCEPT { return __table_.end(); }
   [[__nodiscard__]] const_iterator begin() const _NOEXCEPT { return __table_.begin(); }
   [[__nodiscard__]] const_iterator end() const _NOEXCEPT { return __table_.end(); }
   [[__nodiscard__]] const_iterator cbegin() const _NOEXCEPT { return __table_.begin(); }
@@ -1397,16 +1373,8 @@ public:
   [[__nodiscard__]] hasher hash_function() const { return __table_.hash_function(); }
   [[__nodiscard__]] key_equal key_eq() const { return __table_.key_eq(); }
 
-  [[__nodiscard__]] iterator find(const key_type& __k) { return __table_.find(__k); }
   [[__nodiscard__]] const_iterator find(const key_type& __k) const { return __table_.find(__k); }
 #  if _LIBCPP_STD_VER >= 20
-  template <class _K2,
-            class _Hasher                                                          = hasher,
-            class _Comp                                                            = key_equal,
-            enable_if_t<__is_transparent_v<_Hasher> && __is_transparent_v<_Comp>>* = nullptr>
-  [[__nodiscard__]] iterator find(const _K2& __k) {
-    return __table_.find(__k);
-  }
   template <class _K2,
             class _Hasher                                                          = hasher,
             class _Comp                                                            = key_equal,
@@ -1439,20 +1407,10 @@ public:
   }
 #  endif // _LIBCPP_STD_VER >= 20
 
-  [[__nodiscard__]] pair<iterator, iterator> equal_range(const key_type& __k) {
-    return __table_.__equal_range_multi(__k);
-  }
   [[__nodiscard__]] pair<const_iterator, const_iterator> equal_range(const key_type& __k) const {
     return __table_.__equal_range_multi(__k);
   }
 #  if _LIBCPP_STD_VER >= 20
-  template <class _K2,
-            class _Hasher                                                          = hasher,
-            class _Comp                                                            = key_equal,
-            enable_if_t<__is_transparent_v<_Hasher> && __is_transparent_v<_Comp>>* = nullptr>
-  [[__nodiscard__]] pair<iterator, iterator> equal_range(const _K2& __k) {
-    return __table_.__equal_range_multi(__k);
-  }
   template <class _K2,
             class _Hasher                                                          = hasher,
             class _Comp                                                            = key_equal,
@@ -1468,8 +1426,6 @@ public:
   [[__nodiscard__]] size_type bucket_size(size_type __n) const { return __table_.bucket_size(__n); }
   [[__nodiscard__]] size_type bucket(const key_type& __k) const { return __table_.bucket(__k); }
 
-  [[__nodiscard__]] local_iterator begin(size_type __n) { return __table_.begin(__n); }
-  [[__nodiscard__]] local_iterator end(size_type __n) { return __table_.end(__n); }
   [[__nodiscard__]] const_local_iterator begin(size_type __n) const { return __table_.cbegin(__n); }
   [[__nodiscard__]] const_local_iterator end(size_type __n) const { return __table_.cend(__n); }
   [[__nodiscard__]] const_local_iterator cbegin(size_type __n) const { return __table_.cbegin(__n); }
