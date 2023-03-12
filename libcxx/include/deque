@@ -871,6 +871,20 @@ public:
   _LIBCPP_CONSTEXPR_SINCE_CXX26 iterator erase(const_iterator __p);
   _LIBCPP_CONSTEXPR_SINCE_CXX26 iterator erase(const_iterator __f, const_iterator __l);
 
+  [[__nodiscard__]] _LIBCPP_CONSTEXPR_SINCE_CXX26 value_type displace_front() {
+    _LIBCPP_ASSERT_VALID_ELEMENT_ACCESS(!empty(), "deque::displace_front called on an empty deque");
+    value_type __v = std::move(front());
+    pop_front();
+    return __v;
+  }
+
+  [[__nodiscard__]] _LIBCPP_CONSTEXPR_SINCE_CXX26 value_type displace_back() {
+    _LIBCPP_ASSERT_VALID_ELEMENT_ACCESS(!empty(), "deque::displace_back called on an empty deque");
+    value_type __v = std::move(back());
+    pop_back();
+    return __v;
+  }
+
   _LIBCPP_CONSTEXPR_SINCE_CXX26 void swap(deque& __c)
 #  if _LIBCPP_STD_VER >= 14
       _NOEXCEPT;
