@@ -397,12 +397,6 @@ __uninitialized_allocator_copy_n_impl(_Alloc& __alloc, _Iter1 __first1, _Size __
   return __first2;
 }
 
-template <class _Alloc, class _Type>
-inline const bool __allocator_has_trivial_copy_construct_v = !__has_construct_v<_Alloc, _Type*, const _Type&>;
-
-template <class _Type>
-inline const bool __allocator_has_trivial_copy_construct_v<allocator<_Type>, _Type> = true;
-
 template <class _Alloc,
           class _In,
           class _Size,
@@ -435,12 +429,6 @@ __uninitialized_allocator_copy_n(_Alloc& __alloc, _Iter1 __first1, _Size __count
   return std::__rewrap_iter(__first2, __result);
 }
 
-template <class _Alloc, class _Type>
-inline const bool __allocator_has_trivial_move_construct_v = !__has_construct_v<_Alloc, _Type*, _Type&&>;
-
-template <class _Type>
-inline const bool __allocator_has_trivial_move_construct_v<allocator<_Type>, _Type> = true;
-
 template <class _Alloc, class _InIter, class _Sent, class _OutIter>
 _LIBCPP_CONSTEXPR_SINCE_CXX20 __in_out_result<_InIter, _OutIter>
 __uninitialized_allocator_move(_Alloc& __alloc, _InIter __first, _Sent __last, _OutIter __result) {
@@ -454,12 +442,6 @@ __uninitialized_allocator_move(_Alloc& __alloc, _InIter __first, _Sent __last, _
   __guard.__complete();
   return {std::move(__first), std::move(__result)};
 }
-
-template <class _Alloc, class _Tp>
-inline const bool __allocator_has_trivial_destroy_v = !__has_destroy_v<_Alloc, _Tp*>;
-
-template <class _Tp, class _Up>
-inline const bool __allocator_has_trivial_destroy_v<allocator<_Tp>, _Up> = true;
 
 template<class _Alloc, class _Tp>
 inline const bool __uninitialized_allocator_relocate_via_memcpy_v =
