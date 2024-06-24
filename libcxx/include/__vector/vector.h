@@ -43,6 +43,7 @@
 #include <__memory/temp_value.h>
 #include <__memory/uninitialized_algorithms.h>
 #include <__memory/uninitialized_relocate.h>
+#include <__memory_resource/polymorphic_allocator.h>
 #include <__numeric/saturation_arithmetic.h>
 #include <__ranges/access.h>
 #include <__ranges/as_rvalue_view.h>
@@ -58,6 +59,7 @@
 #include <__type_traits/is_constructible.h>
 #include <__type_traits/is_nothrow_assignable.h>
 #include <__type_traits/is_nothrow_constructible.h>
+#include <__type_traits/is_pmr_relocatable_container.h>
 #include <__type_traits/is_pointer.h>
 #include <__type_traits/is_relocatable.h>
 #include <__type_traits/is_same.h>
@@ -98,9 +100,8 @@ inline const struct __end_iterator_tag {
 
 template<class _Tp, class _Allocator>
 struct __vector_relocate_elements_via_memcpy : integral_constant<bool,
-  __libcpp_is_trivially_relocatable<_Tp>::value &&
-  __allocator_has_trivial_move_construct_v<_Allocator, _Tp> &&
-  __allocator_has_trivial_destroy_v<_Allocator, _Tp>
+  (__libcpp_is_trivially_relocatable<_Tp>::value && __allocator_has_trivial_move_construct_v<_Allocator, _Tp> && __allocator_has_trivial_destroy_v<_Allocator, _Tp>) ||
+  (__is_pmr_relocatable_container<_Tp>::value && __is_pmr_allocator<_Allocator>::value)
 > {};
 
 template <class _Allocator>
@@ -640,11 +641,12 @@ public:
       //
       // We really only need is_nothrow_relocatable, but vector::erase is currently overspecified to use assignment.
       // We use is_trivially_relocatable unil that is relaxed.
-      if constexpr (__vector_relocate_elements_via_memcpy<value_type, allocator_type>::value) {
+      if (__vector_relocate_elements_via_memcpy<value_type, allocator_type>::value && !__libcpp_is_constant_evaluated()) {
         auto __raw_pos  = std::__to_address(__pos);
         auto __old_size = size();
         std::__destroy(__raw_pos, __raw_pos + __hole_size);
-        std::__uninitialized_relocate(__raw_pos + __hole_size, std::__to_address(__layout_.__end_ptr()), __raw_pos);
+        auto __n = std::__to_address(this->__layout_.__end_ptr()) - (__raw_pos + __hole_size);
+        ::__builtin_memmove((void*)__raw_pos, (void*)(__raw_pos + __hole_size), __n * sizeof(_Tp));
         __layout_.__set_bound_using_pointer(__layout_.__end_ptr() - __hole_size);
         __annotate_shrink(__old_size);
         return __make_iter(__pos);
