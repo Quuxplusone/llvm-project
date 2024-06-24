@@ -24,7 +24,9 @@
 #include <__type_traits/enable_if.h>
 #include <__type_traits/is_always_bitcastable.h>
 #include <__type_traits/is_constant_evaluated.h>
+#include <__type_traits/is_destructible.h>
 #include <__type_traits/is_nothrow_constructible.h>
+#include <__type_traits/is_pmr_relocatable_container.h>
 #include <__type_traits/is_reference.h>
 #include <__type_traits/is_relocatable.h>
 #include <__type_traits/is_same.h>
@@ -459,11 +461,20 @@ inline const bool __allocator_has_trivial_destroy_v = !__has_destroy_v<_Alloc, _
 template <class _Tp, class _Up>
 inline const bool __allocator_has_trivial_destroy_v<allocator<_Tp>, _Up> = true;
 
+template<class _Alloc, class _Tp>
+inline const bool __uninitialized_allocator_relocate_via_memcpy_v =
+  (__libcpp_is_trivially_relocatable<_Tp>::value && __allocator_has_trivial_move_construct_v<_Alloc, _Tp> && __allocator_has_trivial_destroy_v<_Alloc, _Tp>) ||
+  (is_trivially_move_constructible<_Tp>::value && is_trivially_destructible<_Tp>::value && __allocator_has_trivial_move_construct_v<_Alloc, _Tp> && __allocator_has_trivial_destroy_v<_Alloc, _Tp>) ||
+  (__is_pmr_relocatable_container<_Tp>::value && __allocator_has_trivial_move_construct_v<_Alloc, _Tp> && __allocator_has_trivial_destroy_v<_Alloc, _Tp>) ||
+  (__is_pmr_relocatable_container<_Tp>::value && __is_pmr_allocator<_Alloc>::value);
+
 // __uninitialized_allocator_relocate_strong relocates the objects in [__first, __last) into __result.
 // Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
 // except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
 //
 // Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
+//                 All objects in [__first, __last) have the same allocator
+//                 ...which is the same as __alloc, too, if __alloc is a PMR allocator
 // Postconditions: __result contains the objects from [__first, __last) and
 //                 [__first, __last) doesn't contain any objects
 //
@@ -480,9 +491,7 @@ _LIBCPP_CONSTEXPR_SINCE_CXX14 void __uninitialized_allocator_relocate_strong(
 
   using __value_type = typename iterator_traits<_ContiguousIterator>::value_type;
 
-  if _LIBCPP_CONSTEXPR (__allocator_has_trivial_move_construct_v<_Alloc, __value_type> &&
-                        __allocator_has_trivial_destroy_v<_Alloc, __value_type> &&
-                        __is_trivially_relocatable_v<__value_type>) {
+  if _LIBCPP_CONSTEXPR (__uninitialized_allocator_relocate_via_memcpy_v<_Alloc, __value_type>) {
     if (!__libcpp_is_constant_evaluated()) {
       // Casting to void* to suppress clang complaining that this is technically UB.
       __builtin_memcpy(static_cast<void*>(std::__to_address(__result)),

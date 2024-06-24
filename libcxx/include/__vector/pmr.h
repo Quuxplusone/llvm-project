@@ -12,6 +12,7 @@
 #include <__config>
 #include <__fwd/vector.h>
 #include <__memory_resource/polymorphic_allocator.h>
+#include <__type_traits/is_pmr_relocatable_container.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -25,6 +26,9 @@ namespace pmr {
 template <class _ValueT>
 using vector _LIBCPP_AVAILABILITY_PMR = std::vector<_ValueT, polymorphic_allocator<_ValueT>>;
 } // namespace pmr
+
+template<class _Tp>
+struct __is_pmr_relocatable_container<pmr::vector<_Tp>> : true_type {};
 
 _LIBCPP_END_NAMESPACE_STD
 
