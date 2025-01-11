@@ -310,7 +310,9 @@ public:
   [[nodiscard]] friend constexpr __iterator operator+(const __iterator& __x, difference_type __y)
     requires random_access_range<_Base>
   {
-    return __iterator{__x} += __y;
+    __iterator __copy = __x;
+    __copy += __y;
+    return __copy;
   }
 
   [[nodiscard]] friend constexpr __iterator operator+(difference_type __x, const __iterator& __y)
@@ -322,7 +324,9 @@ public:
   [[nodiscard]] friend constexpr __iterator operator-(const __iterator& __x, difference_type __y)
     requires random_access_range<_Base>
   {
-    return __iterator{__x} -= __y;
+    __iterator __copy = __x;
+    __copy -= __y;
+    return __copy;
   }
 
   [[nodiscard]] friend constexpr difference_type operator-(const __iterator& __x, const __iterator& __y)
