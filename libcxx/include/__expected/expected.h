@@ -35,6 +35,7 @@
 #include <__type_traits/is_relocatable.h>
 #include <__type_traits/is_same.h>
 #include <__type_traits/is_swappable.h>
+#include <__type_traits/is_trivially_assignable.h>
 #include <__type_traits/is_trivially_constructible.h>
 #include <__type_traits/is_void.h>
 #include <__type_traits/negation.h>
@@ -216,18 +217,24 @@ class __expected_base {
   // it's not clear that it's implementable, given that the function is allowed to clobber
   // the tail padding) - see https://github.com/itanium-cxx-abi/cxx-abi/issues/107.
   union __union_t {
-    constexpr __union_t(const __union_t&) = delete;
-    constexpr __union_t(const __union_t&)
-      requires(is_copy_constructible_v<_Tp> && is_copy_constructible_v<_Err> &&
-               is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_constructible_v<_Err>)
+    __union_t(const __union_t&) = delete;
+    __union_t(const __union_t&)
+      requires(is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_constructible_v<_Err>)
     = default;
-    constexpr __union_t(__union_t&&) = delete;
-    constexpr __union_t(__union_t&&)
-      requires(is_move_constructible_v<_Tp> && is_move_constructible_v<_Err> &&
-               is_trivially_move_constructible_v<_Tp> && is_trivially_move_constructible_v<_Err>)
+    __union_t(__union_t&&) = delete;
+    __union_t(__union_t&&)
+      requires(is_trivially_move_constructible_v<_Tp> && is_trivially_move_constructible_v<_Err>)
     = default;
-    constexpr __union_t& operator=(const __union_t&) = delete;
-    constexpr __union_t& operator=(__union_t&&)      = delete;
+    __union_t& operator=(const __union_t&) = delete;
+    __union_t& operator=(const __union_t&)
+      requires(is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_constructible_v<_Err> &&
+               is_trivially_copy_assignable_v<_Tp> && is_trivially_copy_assignable_v<_Err>)
+    = default;
+    __union_t& operator=(__union_t&&) = delete;
+    __union_t& operator=(__union_t&&)
+      requires(is_trivially_move_constructible_v<_Tp> && is_trivially_move_constructible_v<_Err> &&
+               is_trivially_move_assignable_v<_Tp> && is_trivially_move_assignable_v<_Err>)
+    = default;
 
     template <class... _Args>
     constexpr explicit __union_t(in_place_t, _Args&&... __args) : __val_(std::forward<_Args>(__args)...) {}
@@ -288,19 +295,24 @@ class __expected_base {
                    [&] { return __make_union(__has_val, std::forward<_OtherUnion>(__other)); }),
           __has_val_(__has_val) {}
 
-    constexpr __repr(const __repr&) = delete;
-    constexpr __repr(const __repr&)
-      requires(is_copy_constructible_v<_Tp> && is_copy_constructible_v<_Err> &&
-               is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_constructible_v<_Err>)
+    __repr(const __repr&) = delete;
+    __repr(const __repr&)
+      requires is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_constructible_v<_Err>
     = default;
-    constexpr __repr(__repr&&) = delete;
-    constexpr __repr(__repr&&)
-      requires(is_move_constructible_v<_Tp> && is_move_constructible_v<_Err> &&
-               is_trivially_move_constructible_v<_Tp> && is_trivially_move_constructible_v<_Err>)
+    __repr(__repr&&) = delete;
+    __repr(__repr&&)
+      requires is_trivially_move_constructible_v<_Tp> && is_trivially_move_constructible_v<_Err>
     = default;
-
-    constexpr __repr& operator=(const __repr&) = delete;
-    constexpr __repr& operator=(__repr&&)      = delete;
+    __repr& operator=(const __repr&) = delete;
+    __repr& operator=(const __repr&)
+      requires is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_assignable_v<_Tp> &&
+               is_trivially_copy_constructible_v<_Err> && is_trivially_copy_assignable_v<_Err>
+    = default;
+    __repr& operator=(__repr&&) = delete;
+    __repr& operator=(__repr&&)
+      requires is_trivially_move_constructible_v<_Tp> && is_trivially_move_assignable_v<_Tp> &&
+               is_trivially_move_constructible_v<_Err> && is_trivially_move_assignable_v<_Err>
+    = default;
 
     constexpr ~__repr()
       requires(is_trivially_destructible_v<_Tp> && is_trivially_destructible_v<_Err>)
@@ -442,6 +454,18 @@ private:
 // Helper to handle comparisons that produce a value whose type is not bool,
 // but allows only implicit (and not explicit) conversions to bool.
 constexpr bool __into_bool(bool __b) noexcept { return __b; }
+
+template<class _Tp, class _Err>
+concept __expected_have_copy_assignment =
+    is_copy_constructible_v<_Tp> && is_copy_assignable_v<_Tp> &&
+    is_copy_constructible_v<_Err> && is_copy_assignable_v<_Err> &&
+    (is_nothrow_move_constructible_v<_Tp> || is_nothrow_move_constructible_v<_Err>);
+
+template<class _Tp, class _Err>
+concept __expected_have_move_assignment =
+    is_move_constructible_v<_Tp> && is_move_assignable_v<_Tp> &&
+    is_move_constructible_v<_Err> && is_move_assignable_v<_Err> &&
+    (is_nothrow_move_constructible_v<_Tp> || is_nothrow_move_constructible_v<_Err>);
 
 template <class _Tp, class _Err>
 inline constexpr bool __expected_be_trivially_relocatable_v =
@@ -629,9 +653,7 @@ public:
   constexpr expected& operator=(const expected& __rhs) noexcept(
       is_nothrow_copy_assignable_v<_Tp> && is_nothrow_copy_constructible_v<_Tp> && is_nothrow_copy_assignable_v<_Err> &&
       is_nothrow_copy_constructible_v<_Err>) // strengthened
-    requires(is_copy_assignable_v<_Tp> && is_copy_constructible_v<_Tp> && is_copy_assignable_v<_Err> &&
-             is_copy_constructible_v<_Err> &&
-             (is_nothrow_move_constructible_v<_Tp> || is_nothrow_move_constructible_v<_Err>))
+    requires __expected_have_copy_assignment<_Tp, _Err>
   {
     if (this->__has_val() && __rhs.__has_val()) {
       this->__val() = __rhs.__val();
@@ -645,12 +667,16 @@ public:
     return *this;
   }
 
+  constexpr expected& operator=(const expected& __rhs)
+    requires __expected_have_copy_assignment<_Tp, _Err> &&
+      is_trivially_copy_constructible_v<_Tp> && is_trivially_copy_assignable_v<_Tp> &&
+      is_trivially_copy_constructible_v<_Err> && is_trivially_copy_assignable_v<_Err>
+  = default;
+
   constexpr expected&
   operator=(expected&& __rhs) noexcept(is_nothrow_move_assignable_v<_Tp> && is_nothrow_move_constructible_v<_Tp> &&
                                        is_nothrow_move_assignable_v<_Err> && is_nothrow_move_constructible_v<_Err>)
-    requires(is_move_constructible_v<_Tp> && is_move_assignable_v<_Tp> && is_move_constructible_v<_Err> &&
-             is_move_assignable_v<_Err> &&
-             (is_nothrow_move_constructible_v<_Tp> || is_nothrow_move_constructible_v<_Err>))
+    requires __expected_have_move_assignment<_Tp, _Err>
   {
     if (this->__has_val() && __rhs.__has_val()) {
       this->__val() = std::move(__rhs.__val());
@@ -663,6 +689,12 @@ public:
     }
     return *this;
   }
+
+  _LIBCPP_HIDE_FROM_ABI constexpr expected& operator=(expected&& __rhs)
+    requires __expected_have_move_assignment<_Tp, _Err> &&
+      is_trivially_move_constructible_v<_Tp> && is_trivially_move_assignable_v<_Tp> &&
+      is_trivially_move_constructible_v<_Err> && is_trivially_move_assignable_v<_Err>
+  = default;
 
   template <class _Up = remove_cv_t<_Tp>>
   constexpr expected& operator=(_Up&& __v)
