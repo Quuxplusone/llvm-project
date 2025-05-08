@@ -21,12 +21,16 @@ namespace N {
   struct [[_Clang::__trivially_relocatable__]] S3 { ~S3(); };
   struct __attribute__((trivially_relocatable)) S4 { ~S4(); };
   struct __attribute__((__trivially_relocatable__)) S5 { ~S5(); };
+  struct [[trivially_relocatable]] S6 { ~S6(); };
+  struct [[__trivially_relocatable__]] S7 { ~S7(); };
   struct Control { ~Control(); };
   static_assert(__is_trivially_relocatable(S1), "");
   static_assert(__is_trivially_relocatable(S2), "");
   static_assert(__is_trivially_relocatable(S3), "");
   static_assert(__is_trivially_relocatable(S4), "");
   static_assert(__is_trivially_relocatable(S5), "");
+  static_assert(__is_trivially_relocatable(S6), "");
+  static_assert(__is_trivially_relocatable(S7), "");
   static_assert(!__is_trivially_relocatable(Control), "");
 }
 
@@ -74,20 +78,26 @@ static_assert(__is_trivially_relocatable(NonMoveConstructible), "");
 static_assert(!__is_constructible(NonMoveConstructible, NonMoveConstructible&&), "");
 
 struct [[clang::trivially_relocatable]] D1 { ~D1() = delete; };
+// expected-warning@-1{{struct 'D1' is marked 'trivially_relocatable', but it is not destructible}}
 
 struct [[clang::trivially_relocatable]] D2 : private NonDestructible { };
+// expected-warning@-1{{struct 'D2' is marked 'trivially_relocatable', but it is not destructible}}
 
 struct [[clang::trivially_relocatable]] D3 { D3(const D3&) = delete; };
+// expected-warning@-1{{struct 'D3' is marked 'trivially_relocatable', but it is not move-constructible}}
 
 struct [[clang::trivially_relocatable]] D4 { D4(const D4&) = default; D4(D4&&) = delete; };
+// expected-warning@-1{{struct 'D4' is marked 'trivially_relocatable', but it is not move-constructible}}
 
 struct [[clang::trivially_relocatable]] D5 : private NonCopyConstructible { };
+// expected-warning@-1{{struct 'D5' is marked 'trivially_relocatable', but it is not move-constructible}}
 static_assert(!__is_constructible(D5, D5&&), "");
 
 struct [[clang::trivially_relocatable]] D6 : private NonMoveConstructible { D6(D6&&) = default; };
 // expected-warning@-1{{explicitly defaulted move constructor is implicitly deleted}}
 // expected-note@-2{{implicitly deleted because}}
 // expected-note@-3{{replace 'default' with 'delete'}}
+// expected-warning@-4{{struct 'D6' is marked 'trivially_relocatable', but it is not move-constructible}}
 
 template<class T>
 struct [[clang::trivially_relocatable]] DT1 : private T { };  // ok
@@ -99,6 +109,7 @@ struct D7 {
 class [[clang::trivially_relocatable]] D8 {
     DT1<NonDestructible> m;
 };
+// expected-warning@-3{{class 'D8' is marked 'trivially_relocatable', but it is not destructible}}
 
 
 // Now test specific types for trivial relocatability.
@@ -708,19 +719,21 @@ struct NL1 {
 static_assert(!__is_trivially_relocatable(NL1), "");
 
 struct [[clang::trivially_relocatable]] NL2 {
+// expected-warning@-1{{struct 'NL2' is marked 'trivially_relocatable', but it is not move-constructible}}
     NL2& operator=(NL2&&);
 };
-static_assert(__is_trivially_relocatable(NL2), "");
+static_assert(__is_trivially_relocatable(NL2), "not movable, still trivial");
 
 union [[clang::trivially_relocatable]] NL3 {
-    struct [[clang::trivially_relocatable]] String { String(String&&); ~String(); };
+// expected-warning@-1{{union 'NL3' is marked 'trivially_relocatable', but it is not destructible}}
+    struct String { String(String&&); ~String(); };
     int i;
     String s;
 };
-static_assert(__is_trivially_relocatable(NL3), "");
+static_assert(__is_trivially_relocatable(NL3), "not destructible, still trivial");
 
 union [[clang::trivially_relocatable]] NL4 {
-    struct [[clang::trivially_relocatable]] String { String(String&&); ~String(); };
+    struct String { String(String&&); ~String(); };
     int i;
     String s;
     NL4(const NL4&);
@@ -740,5 +753,5 @@ struct NL5b {
     NL5b() = default;
     NL5b(NL5b&&);
 };
-static_assert(__is_trivially_relocatable(NL5<NL5a>), "");
+static_assert(__is_trivially_relocatable(NL5<NL5a>), "not movable, still trivial");
 static_assert(__is_trivially_relocatable(NL5<NL5b>), "");
