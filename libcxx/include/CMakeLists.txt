@@ -634,6 +634,7 @@ set(files
   __memory/ranges_destroy.h
   __memory/ranges_uninitialized_algorithms.h
   __memory/raw_storage_iterator.h
+  __memory/relocate_at.h
   __memory/shared_count.h
   __memory/shared_ptr.h
   __memory/swap_allocator.h
@@ -641,6 +642,8 @@ set(files
   __memory/temporary_buffer.h
   __memory/uninitialized_algorithms.h
   __memory/uninitialized_multidimensional_algorithms.h
+  __memory/uninitialized_relocate.h
+  __memory/uninitialized_relocate_backward.h
   __memory/unique_ptr.h
   __memory/unique_temporary_buffer.h
   __memory/uses_allocator.h
@@ -921,6 +924,7 @@ set(files
   __type_traits/is_member_pointer.h
   __type_traits/is_nothrow_assignable.h
   __type_traits/is_nothrow_constructible.h
+  __type_traits/is_nothrow_relocatable.h
   __type_traits/is_null_pointer.h
   __type_traits/is_object.h
   __type_traits/is_pmr_relocatable_container.h

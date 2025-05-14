@@ -36,6 +36,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_string_udls`                                | `201304L`       |
 | `__cpp_lib_transformation_trait_aliases`               | `201304L`       |
 | `__cpp_lib_transparent_operators`                      | `201210L`       |
+| `__cpp_lib_trivially_relocatable`                      | `202401L`       |
 | `__cpp_lib_tuple_element_t`                            | `201402L`       |
 | `__cpp_lib_tuples_by_type`                             | `201304L`       |
 | `__cpp_lib_valarray`                                   | `202511L`       |
