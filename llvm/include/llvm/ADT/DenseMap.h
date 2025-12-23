@@ -964,11 +964,11 @@ public:
     return Removed;
   }
 
-  ValueT &operator[](const KeyT &Key) {
+  [[__nodiscard__]] ValueT &operator[](const KeyT &Key) {
     return lookupOrInsertIntoBucket(Key).first->second;
   }
 
-  ValueT &operator[](KeyT &&Key) {
+  [[__nodiscard__]] ValueT &operator[](KeyT &&Key) {
     return lookupOrInsertIntoBucket(std::move(Key)).first->second;
   }
 
