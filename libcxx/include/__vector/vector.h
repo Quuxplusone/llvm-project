@@ -41,6 +41,7 @@
 #include <__memory/swap_allocator.h>
 #include <__memory/temp_value.h>
 #include <__memory/uninitialized_algorithms.h>
+#include <__memory/uninitialized_relocate.h>
 #include <__numeric/saturation_arithmetic.h>
 #include <__ranges/access.h>
 #include <__ranges/as_rvalue_view.h>
@@ -93,6 +94,13 @@ _LIBCPP_BEGIN_NAMESPACE_STD
 
 inline const struct __end_iterator_tag {
 } __end_iterator;
+
+template<class _Tp, class _Allocator>
+struct __vector_relocate_elements_via_memcpy : integral_constant<bool,
+  __libcpp_is_trivially_relocatable<_Tp>::value &&
+  __allocator_has_trivial_move_construct_v<_Allocator, _Tp> &&
+  __allocator_has_trivial_destroy_v<_Allocator, _Tp>
+> {};
 
 template <class _Allocator>
 struct __vector_be_trivially_relocatable {
@@ -599,9 +607,7 @@ public:
       //
       // We really only need is_nothrow_relocatable, but vector::erase is currently overspecified to use assignment.
       // We use is_trivially_relocatable unil that is relaxed.
-      if constexpr (__is_trivially_relocatable_v<value_type> &&
-                    __allocator_has_trivial_move_construct_v<allocator_type, value_type> &&
-                    __allocator_has_trivial_destroy_v<allocator_type, value_type>) {
+      if constexpr (__vector_relocate_elements_via_memcpy<value_type, allocator_type>::value) {
         auto __raw_pos  = std::__to_address(__pos);
         auto __old_size = size();
         std::__destroy(__raw_pos, __raw_pos + __hole_size);
@@ -758,6 +764,16 @@ private:
   }
 
   _LIBCPP_CONSTEXPR_SINCE_CXX20 void __move_range(pointer __from_s, pointer __from_e, pointer __to);
+  template <class _Up>
+  _LIBCPP_CONSTEXPR_SINCE_CXX20 void
+  __relocate_upward_and_insert_single(pointer __from_s, pointer __from_e, _Up&& __elt);
+  template <class _AlgPolicy, class _Iterator>
+  _LIBCPP_CONSTEXPR_SINCE_CXX20 void
+  __relocate_upward_and_insert_range(pointer __from_s, pointer __from_e, size_type __upward, _Iterator __first);
+  _LIBCPP_CONSTEXPR_SINCE_CXX20 void __move_assign(vector& __c, true_type)
+      _NOEXCEPT_(is_nothrow_move_assignable<allocator_type>::value);
+  _LIBCPP_CONSTEXPR_SINCE_CXX20 void __move_assign(vector& __c, false_type)
+      _NOEXCEPT_(__alloc_traits::is_always_equal::value);
 
   // The following functions are no-ops outside of AddressSanitizer mode.
   // We call annotations for every allocator, unless explicitly disabled.
@@ -1099,6 +1115,72 @@ vector<_Tp, _Allocator>::__move_range(pointer __from_s, pointer __from_e, pointe
   std::move_backward(__from_s, __from_s + __n, __old_last);
 }
 
+template<class _Tp, class _Allocator>
+template<class _Up>
+_LIBCPP_CONSTEXPR_SINCE_CXX20 void
+vector<_Tp, _Allocator>::__relocate_upward_and_insert_single(pointer __from_s, pointer __from_e, _Up&& __elt)
+{
+  if (!__libcpp_is_constant_evaluated() && __vector_relocate_elements_via_memcpy<_Tp, _Allocator>::value) {
+    ::__builtin_memmove((void*)std::__to_address(__from_s + 1), (void*)std::__to_address(__from_s), (__from_e - __from_s) * sizeof(_Tp));
+#if _LIBCPP_HAS_EXCEPTIONS
+    try {
+#endif // _LIBCPP_HAS_EXCEPTIONS
+      __alloc_traits::construct(this->__layout_.__alloc(),
+                                std::__to_address(__from_s),
+                                static_cast<_Up&&>(__elt));
+#if _LIBCPP_HAS_EXCEPTIONS
+    } catch (...) {
+      // We've opened a "window" of unconstructed elements; if construction throws,
+      // then we must close that window again.
+      ::__builtin_memmove((void*)std::__to_address(__from_s), (void*)std::__to_address(__from_s + 1), (__from_e - __from_s) * sizeof(_Tp));
+      throw;
+    }
+#endif // _LIBCPP_HAS_EXCEPTIONS
+    this->__layout_.__set_bound_using_pointer(this->__layout_.__end_ptr() + 1);
+  } else {
+    __move_range(__from_s, __from_e, __from_s + 1);
+    *__from_s = static_cast<_Up&&>(__elt);
+  }
+}
+
+template<class _Tp, class _Allocator>
+template<class _AlgPolicy, class _Iterator>
+_LIBCPP_CONSTEXPR_SINCE_CXX20 void
+vector<_Tp, _Allocator>::__relocate_upward_and_insert_range(pointer __from_s, pointer __from_e, size_type __upward,
+                                                            _Iterator __first)
+{
+  if (!__libcpp_is_constant_evaluated() && __vector_relocate_elements_via_memcpy<_Tp, _Allocator>::value) {
+    size_type __from_n = __from_e - __from_s;
+    // When __upward exceeds __from_n, the relocated elements leapfrog over
+    // already-constructed elements and the bottom of the window (that we'll
+    // lower back down in case of exception) becomes __from_n, not __upward.
+    auto *__window_sill = std::__to_address(__from_s);
+    ::__builtin_memmove((void*)(__window_sill + __upward), (void*)__window_sill, __from_n * sizeof(_Tp));
+    size_type __i = 0;
+#if _LIBCPP_HAS_EXCEPTIONS
+    try {
+#endif // _LIBCPP_HAS_EXCEPTIONS
+      while (__i < __upward) {
+        __alloc_traits::construct(this->__layout_.__alloc(),
+                                  std::__to_address(__from_s) + __i,
+                                  *__first);
+        ++__i; // the element is now constructed
+        this->__layout_.__set_bound_using_pointer(this->__layout_.__end_ptr() + 1);
+        ++__first;
+      }
+#if _LIBCPP_HAS_EXCEPTIONS
+    } catch (...) {
+      // Lower the window back down to the last successfully constructed element.
+      ::__builtin_memmove((void*)(__window_sill + __i), (void*)(__window_sill + __upward), __from_n * sizeof(_Tp));
+      throw;
+    }
+#endif // _LIBCPP_HAS_EXCEPTIONS
+  } else {
+    __move_range(__from_s, __from_e, __from_s + __upward);
+    __insert_assign_n_unchecked<_AlgPolicy>(std::move(__first), __upward, __from_s);
+  }
+}
+
 template <class _Tp, class _Allocator>
 template <class... _Args>
 _LIBCPP_CONSTEXPR_SINCE_CXX20 typename vector<_Tp, _Allocator>::iterator
@@ -1110,8 +1192,7 @@ vector<_Tp, _Allocator>::emplace(const_iterator __position, _Args&&... __args) {
       __emplace_back_assume_capacity(std::forward<_Args>(__args)...);
     } else {
       __temp_value<value_type, _Allocator> __tmp(this->__layout_.__alloc(), std::forward<_Args>(__args)...);
-      __move_range(__p, __end, __p + 1);
-      *__p = std::move(__tmp.get());
+      __relocate_upward_and_insert_single(__p, this->__layout_.__end_ptr(), std::move(__tmp.get()));
     }
   } else {
     _SplitBuffer __v(__recommend(size() + 1), __p - this->__layout_.__begin_ptr(), this->__layout_.__alloc());
@@ -1202,7 +1283,9 @@ vector<_Tp, _Allocator>::__insert_with_size(const_iterator __position, _Iterator
       pointer __end        = __layout_.__end_ptr();
       pointer __old_last   = __end;
       difference_type __dx = __end - __p;
-      if (__n > __dx) {
+      if (!__libcpp_is_constant_evaluated() && __vector_relocate_elements_via_memcpy<_Tp, _Allocator>::value) {
+        __relocate_upward_and_insert_range<_AlgPolicy>(__p, __old_last, __n, std::move(__first));
+      } else if (__n > __dx) {
 #if _LIBCPP_STD_VER >= 23
         if constexpr (!forward_iterator<_Iterator>) {
           __construct_at_end(std::move(__first), __n);
@@ -1218,8 +1301,7 @@ vector<_Tp, _Allocator>::__insert_with_size(const_iterator __position, _Iterator
           }
         }
       } else {
-        __move_range(__p, __old_last, __p + __n);
-        __insert_assign_n_unchecked<_AlgPolicy>(std::move(__first), __n, __p);
+        __relocate_upward_and_insert_range<_AlgPolicy>(__p, __old_last, __n, std::move(__first));
       }
     } else {
       _SplitBuffer __v(__recommend(size() + __n), __p - this->__layout_.__begin_ptr(), this->__layout_.__alloc());
