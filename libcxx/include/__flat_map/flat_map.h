@@ -56,6 +56,7 @@
 #include <__type_traits/invoke.h>
 #include <__type_traits/is_allocator.h>
 #include <__type_traits/is_nothrow_constructible.h>
+#include <__type_traits/is_relocatable.h>
 #include <__type_traits/is_same.h>
 #include <__utility/exception_guard.h>
 #include <__utility/move.h>
@@ -82,7 +83,11 @@ template <class _Key,
           class _Compare         = less<_Key>,
           class _KeyContainer    = vector<_Key>,
           class _MappedContainer = vector<_Tp>>
-class flat_map {
+class _LIBCPP_TRIVIALLY_RELOCATABLE_IF(
+  __libcpp_is_trivially_relocatable<_KeyContainer>::value &&
+  __libcpp_is_trivially_relocatable<_MappedContainer>::value &&
+  __libcpp_is_trivially_relocatable<_Compare>::value
+) flat_map {
   template <class, class, class, class, class>
   friend class flat_map;
 

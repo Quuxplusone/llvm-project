@@ -24,6 +24,9 @@
 
 #include "test_macros.h"
 
+// Define the P1144 name for convenience.
+#define is_trivially_relocatable __libcpp_is_trivially_relocatable
+
 template <class T>
 struct HasTrivialABI : std::integral_constant<bool,
     std::is_trivially_destructible<T>::value
@@ -83,18 +86,41 @@ struct TrivialNoConstruction {
   TrivialNoConstruction& operator=(const TrivialNoConstruction&) = default;
 };
 
+struct _LIBCPP_TRIVIALLY_RELOCATABLE TrivialRelocEmpty {
+    TrivialRelocEmpty(const TrivialRelocEmpty&);
+    TrivialRelocEmpty(TrivialRelocEmpty&&);
+    ~TrivialRelocEmpty();
+};
+#if TEST_STD_VER >= 11
+static_assert(std::is_trivially_relocatable<TrivialRelocEmpty>::value, "");
+#endif
+
+struct _LIBCPP_TRIVIALLY_RELOCATABLE TrivialReloc {
+    int i;
+    TrivialReloc(const TrivialReloc&);
+    TrivialReloc(TrivialReloc&&);
+    ~TrivialReloc();
+};
+#if TEST_STD_VER >= 11
+static_assert(std::is_trivially_relocatable<TrivialReloc>::value, "");
+#endif
+
 void test_trivial()
 {
     {
         typedef std::pair<int, short> P;
         static_assert(std::is_copy_constructible<P>::value, "");
         static_assert(HasTrivialABI<P>::value, "");
+#if TEST_STD_VER >= 11
+        static_assert(std::is_trivially_relocatable<P>::value, "");
+#endif
     }
 #if TEST_STD_VER >= 11
     {
         typedef std::pair<int, short> P;
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<NonTrivialDtor, int>;
@@ -104,6 +130,7 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(!std::is_trivially_move_constructible<P>::value, "");
         static_assert(!HasTrivialABI<P>::value, "");
+        static_assert(!std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<NonTrivialCopy, int>;
@@ -112,6 +139,7 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(!std::is_trivially_move_constructible<P>::value, "");
         static_assert(!HasTrivialABI<P>::value, "");
+        static_assert(!std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<NonTrivialMove, int>;
@@ -120,6 +148,7 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(!std::is_trivially_move_constructible<P>::value, "");
         static_assert(!HasTrivialABI<P>::value, "");
+        static_assert(!std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<DeletedCopy, int>;
@@ -128,6 +157,7 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(std::is_trivially_move_constructible<P>::value, "");
         static_assert(HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<Trivial, int>;
@@ -136,6 +166,7 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(std::is_trivially_move_constructible<P>::value, "");
         static_assert(HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
     }
     {
         using P = std::pair<TrivialMove, int>;
@@ -144,6 +175,25 @@ void test_trivial()
         static_assert(std::is_move_constructible<P>::value, "");
         static_assert(std::is_trivially_move_constructible<P>::value, "");
         static_assert(HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
+    }
+    {
+        using P = std::pair<TrivialReloc, int>;
+        static_assert(std::is_copy_constructible<P>::value, "");
+        static_assert(!std::is_trivially_copy_constructible<P>::value, "");
+        static_assert(std::is_move_constructible<P>::value, "");
+        static_assert(!std::is_trivially_move_constructible<P>::value, "");
+        static_assert(!HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
+    }
+    {
+        using P = std::pair<TrivialRelocEmpty, int>;
+        static_assert(std::is_copy_constructible<P>::value, "");
+        static_assert(!std::is_trivially_copy_constructible<P>::value, "");
+        static_assert(std::is_move_constructible<P>::value, "");
+        static_assert(!std::is_trivially_move_constructible<P>::value, "");
+        static_assert(!HasTrivialABI<P>::value, "");
+        static_assert(std::is_trivially_relocatable<P>::value, "");
     }
 #endif
     {
