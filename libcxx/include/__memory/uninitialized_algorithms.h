@@ -356,9 +356,9 @@ __uninitialized_relocate(_ContiguousIterator __first, _ContiguousIterator __last
     }
   } else {
     // Casting to void* to suppress clang complaining that this is technically UB.
-    __builtin_memmove(static_cast<void*>(std::__to_address(__result)),
-                      std::__to_address(__first),
-                      sizeof(_ValueType) * (__last - __first));
+    ::__builtin_memmove((void*)std::__to_address(__result),
+                        std::__to_address(__first),
+                        sizeof(_ValueType) * (__last - __first));
   }
 }
 

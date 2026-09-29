@@ -35,7 +35,7 @@ static bool memmove_called = false;
 // This template is a better match than the actual `builtin_memmove` (it can match the pointer type exactly, without an
 // implicit conversion to `void*`), so it should hijack the call inside `std::copy` and similar algorithms if it's made.
 template <class Dst, class Src>
-constexpr void* __builtin_memmove(Dst* dst, Src* src, std::size_t count) {
+constexpr void* __builtin_memmove(Dst* dst, Src* src, std::size_t count) requires true {
   memmove_called = true;
   return __builtin_memmove(static_cast<void*>(dst), static_cast<const void*>(src), count);
 }
@@ -328,6 +328,17 @@ void test() {
 }
 
 int main(int, char**) {
+  {
+    // Verify that our interception of __builtin_memmove actually works.
+    int a = 1;
+    int b = 2;
+    assert(!memmove_called);
+    ::__builtin_memmove((void*)&b, &a, sizeof(int));
+    assert(memmove_called);
+    memmove_called = false;
+    assert(b == 1);
+  }
+
   test();
   // The test relies on a global variable, so it cannot be made `constexpr`; the `memmove` optimization is not used in
   // `constexpr` mode anyway.

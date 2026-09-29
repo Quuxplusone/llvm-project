@@ -207,7 +207,7 @@ _LIBCPP_CONSTEXPR_SINCE_CXX14 _Tp* __constexpr_memmove(_Tp* __dest, _Up* __src, 
   if (__libcpp_is_constant_evaluated()) {
 #if _LIBCPP_COMPILER_CLANG_BASED
     if _LIBCPP_CONSTEXPR (is_same<__remove_cv_t<_Tp>, __remove_cv_t<_Up> >::value) {
-      ::__builtin_memmove(__dest, __src, __count * sizeof(_Tp));
+      ::__builtin_memmove((void*)__dest, __src, __count * sizeof(_Tp));
       return __dest;
     } else
 #endif
@@ -221,9 +221,9 @@ _LIBCPP_CONSTEXPR_SINCE_CXX14 _Tp* __constexpr_memmove(_Tp* __dest, _Up* __src, 
       }
     }
   } else if _LIBCPP_CONSTEXPR (sizeof(_Tp) == __datasizeof_v<_Tp>) {
-    ::__builtin_memmove(__dest, __src, __count * sizeof(_Tp));
+    ::__builtin_memmove((void*)__dest, __src, __count * sizeof(_Tp));
   } else if (__count > 0) {
-    ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __datasizeof_v<_Tp>);
+    ::__builtin_memmove((void*)__dest, __src, (__count - 1) * sizeof(_Tp) + __datasizeof_v<_Tp>);
   }
   return __dest;
 }
