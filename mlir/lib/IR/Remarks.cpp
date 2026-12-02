@@ -344,7 +344,7 @@ InFlightRemark RemarkEngine::makeRemark(RemarkKind kind, Location loc,
   auto remark =
       std::make_unique<Remark>(kind, DiagnosticSeverity::Remark, loc, opts);
   remark->setId(generateRemarkId());
-  return InFlightRemark(*this, std::move(remark));
+  return InFlightRemark(*this, std::unique_ptr<Remark>(remark.release())); // BUG
 }
 
 InFlightRemark RemarkEngine::emitIfEnabled(RemarkKind kind, Location loc,
