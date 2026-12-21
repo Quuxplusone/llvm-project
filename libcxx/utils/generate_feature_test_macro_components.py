@@ -431,7 +431,6 @@ feature_test_macros = [
             "name": "__cpp_lib_constexpr_deque",
             "values": {"c++26": 202502},
             "headers": ["deque"],
-            "unimplemented": True,
         },
         {
             "name": "__cpp_lib_constexpr_dynamic_alloc",

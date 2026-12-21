@@ -208,7 +208,7 @@ struct Container {
 };
 
 template <template <class...> class AdaptorT, class T, bool IsResultHeapified = false>
-void test_push_range_inserter_choice() {
+constexpr void test_push_range_inserter_choice() {
   { // `append_range` is preferred if available.
     using BaseContainer = Container<T, InserterChoice::AppendRange>;
     using Adaptor       = AdaptorT<T, BaseContainer>;

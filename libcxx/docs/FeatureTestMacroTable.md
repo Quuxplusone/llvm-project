@@ -237,7 +237,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constant_wrapper`                           | `202606L`       |
 | `__cpp_lib_constexpr_algorithms`                       | `202306L`       |
 | `__cpp_lib_constexpr_atomic`                           | *unimplemented* |
-| `__cpp_lib_constexpr_deque`                            | *unimplemented* |
+| `__cpp_lib_constexpr_deque`                            | `202502L`       |
 | `__cpp_lib_constexpr_exceptions`                       | *unimplemented* |
 | `__cpp_lib_constexpr_flat_map`                         | `202502L`       |
 | `__cpp_lib_constexpr_flat_set`                         | `202502L`       |
